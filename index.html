@@ -170,8 +170,9 @@
             </div>
             
             <!-- Bingo Banner (Shows when winning) -->
-            <div id="bingo-banner" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-holiday-gold text-holiday-red font-festive text-6xl md:text-8xl py-4 px-8 rounded-xl shadow-2xl border-4 border-holiday-red z-20 hidden transition-opacity duration-500 text-center whitespace-nowrap rotate-[-5deg]">
+            <div id="bingo-banner" class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 bg-holiday-gold text-holiday-red font-festive text-6xl md:text-8xl py-4 px-8 rounded-xl shadow-2xl border-4 border-holiday-red z-20 hidden transition-opacity duration-500 text-center whitespace-nowrap rotate-[-5deg] cursor-pointer" role="dialog" aria-label="Bingo!" onclick="closeBingoBanner()">
                 BINGO!
+                <button id="bingo-banner-close" type="button" aria-label="Close and keep playing" class="absolute -top-4 -right-4 w-10 h-10 flex items-center justify-center bg-holiday-red hover:bg-red-700 text-white font-sans font-bold text-2xl leading-none rounded-full border-2 border-white shadow-lg">&times;</button>
             </div>
         </div>
 
@@ -481,6 +482,7 @@
             // Show Banner
             const banner = document.getElementById('bingo-banner');
             banner.classList.remove('hidden');
+            document.getElementById('bingo-banner-close').focus();
             
             // Fire Confetti
             var duration = 3000;
@@ -506,6 +508,10 @@
                     requestAnimationFrame(frame);
                 }
             }());
+        }
+
+        function closeBingoBanner() {
+            document.getElementById('bingo-banner').classList.add('hidden');
         }
 
         // Share/Save image functionality
@@ -1193,6 +1199,7 @@
         }
 
         document.addEventListener('keydown', event => {
+            if (event.key === 'Escape') closeBingoBanner();
             if (!viewedPlayerId) return;
             if (event.key === 'Escape') closePlayerCard();
             // Close is the modal's only control; keep Tab from reaching the page behind it.
