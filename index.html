@@ -253,7 +253,7 @@
                 <h3 id="card-modal-title" class="text-3xl font-festive text-holiday-gold"></h3>
                 <p id="card-modal-status" class="text-gray-300 text-sm mb-3"></p>
                 <div id="card-modal-grid" class="grid grid-cols-5 gap-0.5 sm:gap-1 bg-gray-900 p-0.5 sm:p-1 border-2 sm:border-4 border-holiday-green"></div>
-                <p id="card-modal-offline" class="text-gray-400 text-sm mt-3 hidden">They've left the watch party — this is the last card they shared.</p>
+                <p id="card-modal-offline" class="text-gray-400 text-sm mt-3 hidden">They're away — this is the last card they shared.</p>
                 <button id="card-modal-close" onclick="closePlayerCard()" class="mt-4 bg-holiday-red hover:bg-red-700 text-white font-bold py-2 px-6 rounded-full w-full">Close</button>
             </div>
         </div>
@@ -371,6 +371,7 @@
         ];
 
         const PARTY_STORAGE_KEY = 'movieBingoParty';
+        const AWAY_PLAYER_TIMEOUT_MS = 15 * 60 * 1000;
         const BOARD_STORAGE_KEY = 'movieBingoBoard';
 
         let boardData = [];
@@ -384,7 +385,10 @@
         let leaderboardRequestId = 0;
         let roomPlayers = [];
         let onlinePlayerIds = new Set();
-        // Latest card each online player broadcast, keyed by player id.
+        // When this tab last saw each player online; players stay listed as away for a while after they go offline.
+        let lastSeenAt = new Map();
+        let leaderboardTimer = null;
+        // Latest card each player broadcast, keyed by player id.
         let playerBoards = new Map();
         let viewedPlayerId = null;
         let shareBoardTimer = null;
@@ -904,19 +908,19 @@
 
             const channel = window.supabaseClient
                 .channel(`room-${roomCode}`, { config: { presence: { key: currentPlayerId } } })
-                // Presence tracks who has the page open, so players who closed their tab drop off the leaderboard.
+                // Presence tracks who has the page open; players who closed their tab show as away.
                 .on('presence', { event: 'sync' }, () => {
-                    onlinePlayerIds = new Set(Object.keys(channel.presenceState()));
+                    const nowOnline = new Set(Object.keys(channel.presenceState()));
+                    onlinePlayerIds.forEach(id => {
+                        if (!nowOnline.has(id)) lastSeenAt.set(id, Date.now());
+                    });
+                    onlinePlayerIds = nowOnline;
                     renderLeaderboard();
                     renderPlayerCard();
                 })
                 // Send our card to newcomers; they missed the earlier broadcasts.
                 .on('presence', { event: 'join' }, ({ key }) => {
                     if (key !== currentPlayerId) shareBoard();
-                })
-                .on('presence', { event: 'leave' }, ({ key, currentPresences }) => {
-                    // Other tabs of the same player may still be open.
-                    if (currentPresences.length === 0) playerBoards.delete(key);
                 })
                 // Cards travel over broadcast because presence updates are rate limited per client.
                 .on('broadcast', { event: 'board' }, ({ payload }) => {
@@ -947,6 +951,8 @@
                     refreshLeaderboard(roomCode);
                 });
             roomChannel = channel;
+            // Drops away players from the leaderboard once their time is up.
+            leaderboardTimer = setInterval(renderLeaderboard, 30 * 1000);
         }
 
         function unsubscribeFromRoom() {
@@ -956,7 +962,10 @@
             }
             roomPlayers = [];
             onlinePlayerIds = new Set();
+            lastSeenAt = new Map();
             playerBoards = new Map();
+            clearInterval(leaderboardTimer);
+            leaderboardTimer = null;
             clearTimeout(shareBoardTimer);
             shareBoardTimer = null;
             closePlayerCard();
@@ -1015,12 +1024,16 @@
 
         function renderLeaderboard() {
             const leaderboard = document.getElementById('party-leaderboard');
+            const now = Date.now();
+            const isAway = player => player.id !== currentPlayerId && !onlinePlayerIds.has(player.id);
+            // A player's last activity is their last card update or when this tab last saw them online.
+            const lastActive = player => Math.max(Date.parse(player.updated_at) || 0, lastSeenAt.get(player.id) || 0);
             const players = roomPlayers.filter(player =>
-                player.id === currentPlayerId || onlinePlayerIds.has(player.id)
+                !isAway(player) || now - lastActive(player) < AWAY_PLAYER_TIMEOUT_MS
             );
 
             // Rebuilding the pills mid-tap swallows the click, so only rebuild when something changed.
-            const signature = JSON.stringify([currentPlayerId, players.map(p => [p.id, p.player_name, p.squares_needed])]);
+            const signature = JSON.stringify([currentPlayerId, players.map(p => [p.id, p.player_name, p.squares_needed, isAway(p)])]);
             if (leaderboard.dataset.signature === signature) return;
             leaderboard.dataset.signature = signature;
             leaderboard.innerHTML = '';
@@ -1033,7 +1046,10 @@
                 let classes = 'px-3 py-1 rounded-full text-sm shadow ';
                 let label;
 
-                if (needed === 0) {
+                if (isAway(player)) {
+                    classes += 'bg-gray-900 border border-dashed border-gray-600 text-gray-400 italic opacity-70';
+                    label = `💤 ${player.player_name} — ${needed === 0 ? 'BINGO!' : `${needed} away`}`;
+                } else if (needed === 0) {
                     classes += 'bg-holiday-gold text-holiday-red font-bold';
                     label = `🏆 ${player.player_name} — BINGO!`;
                 } else if (needed === 1) {
@@ -1054,7 +1070,9 @@
                     classes += ' cursor-pointer hover:ring-2 hover:ring-holiday-gold transition-shadow';
                     label += ' 👀';
                     pill.type = 'button';
-                    pill.title = `See ${player.player_name}'s card`;
+                    pill.title = isAway(player)
+                        ? `${player.player_name} is away. See their card`
+                        : `See ${player.player_name}'s card`;
                     pill.dataset.playerId = player.id;
                     pill.onclick = () => openPlayerCard(player.id);
                 }
@@ -1104,13 +1122,13 @@
                 if (!hasShownCard) {
                     document.getElementById('card-modal-status').textContent = onlinePlayerIds.has(viewedPlayerId)
                         ? `Waiting for ${name}'s card… If it doesn't show up, ask them to refresh the page.`
-                        : `${name} has left the watch party.`;
+                        : player ? `${name} is away right now.` : `${name} has left the watch party.`;
                 }
                 return;
             }
 
             grid.classList.remove('hidden');
-            document.getElementById('card-modal-offline').classList.add('hidden');
+            document.getElementById('card-modal-offline').classList.toggle('hidden', onlinePlayerIds.has(viewedPlayerId));
 
             const winningCells = new Set(
                 WINNING_LINES.filter(line => line.every(index => board[index].marked)).flat()
