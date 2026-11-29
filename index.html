@@ -1031,16 +1031,18 @@
             const players = roomPlayers.filter(player =>
                 !isAway(player) || now - lastActive(player) < AWAY_PLAYER_TIMEOUT_MS
             );
+            // Away players can't send their card, so only offer it if this tab already received it.
+            const isViewable = player => player.id !== currentPlayerId && (!isAway(player) || playerBoards.has(player.id));
 
             // Rebuilding the pills mid-tap swallows the click, so only rebuild when something changed.
-            const signature = JSON.stringify([currentPlayerId, players.map(p => [p.id, p.player_name, p.squares_needed, isAway(p)])]);
+            const signature = JSON.stringify([currentPlayerId, players.map(p => [p.id, p.player_name, p.squares_needed, isAway(p), isViewable(p)])]);
             if (leaderboard.dataset.signature === signature) return;
             leaderboard.dataset.signature = signature;
             leaderboard.innerHTML = '';
 
             let anyViewable = false;
             players.forEach(player => {
-                const viewable = player.id !== currentPlayerId;
+                const viewable = isViewable(player);
                 const pill = document.createElement(viewable ? 'button' : 'span');
                 const needed = player.squares_needed;
                 let classes = 'px-3 py-1 rounded-full text-sm shadow ';
@@ -1049,6 +1051,7 @@
                 if (isAway(player)) {
                     classes += 'bg-gray-900 border border-dashed border-gray-600 text-gray-400 italic opacity-70';
                     label = `💤 ${player.player_name} — ${needed === 0 ? 'BINGO!' : `${needed} away`}`;
+                    pill.title = `${player.player_name} is away`;
                 } else if (needed === 0) {
                     classes += 'bg-holiday-gold text-holiday-red font-bold';
                     label = `🏆 ${player.player_name} — BINGO!`;
@@ -1071,7 +1074,7 @@
                     label += ' 👀';
                     pill.type = 'button';
                     pill.title = isAway(player)
-                        ? `${player.player_name} is away. See their card`
+                        ? `${player.player_name} is away. See their last card`
                         : `See ${player.player_name}'s card`;
                     pill.dataset.playerId = player.id;
                     pill.onclick = () => openPlayerCard(player.id);
