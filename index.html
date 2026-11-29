@@ -1199,8 +1199,11 @@
         }
 
         document.addEventListener('keydown', event => {
-            if (event.key === 'Escape') closeBingoBanner();
-            if (!viewedPlayerId) return;
+            if (!viewedPlayerId) {
+                // Escape closes only the topmost dialog; any open modal covers the banner.
+                if (event.key === 'Escape' && !document.querySelector('.fixed.inset-0:not(.hidden)')) closeBingoBanner();
+                return;
+            }
             if (event.key === 'Escape') closePlayerCard();
             // Close is the modal's only control; keep Tab from reaching the page behind it.
             if (event.key === 'Tab') {
