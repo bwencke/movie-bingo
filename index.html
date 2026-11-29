@@ -177,7 +177,7 @@
 
         <!-- Controls -->
         <div class="mt-8 flex flex-wrap justify-center gap-4 w-full">
-            <button onclick="openNewCardModal()" class="flex items-center gap-2 bg-holiday-green hover:bg-green-700 text-white font-bold py-3 px-6 rounded-full transition-transform hover:scale-105 shadow-lg">
+            <button id="new-card-button" onclick="openNewCardModal()" class="flex items-center gap-2 bg-holiday-green hover:bg-green-700 text-white font-bold py-3 px-6 rounded-full transition-transform hover:scale-105 shadow-lg">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                     <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd" />
                 </svg>
@@ -630,6 +630,7 @@
 
         function closeNewCardModal() {
             document.getElementById('new-card-modal').classList.add('hidden');
+            document.getElementById('new-card-button').focus();
         }
 
         function confirmNewCard() {
@@ -638,8 +639,14 @@
         }
 
         document.addEventListener('keydown', event => {
-            if (event.key === 'Escape' && !document.getElementById('new-card-modal').classList.contains('hidden')) {
-                closeNewCardModal();
+            if (document.getElementById('new-card-modal').classList.contains('hidden')) return;
+            if (event.key === 'Escape') closeNewCardModal();
+            // Keep Tab cycling between the modal's two buttons.
+            if (event.key === 'Tab') {
+                event.preventDefault();
+                const confirmButton = document.getElementById('new-card-confirm');
+                const cancelButton = document.getElementById('new-card-cancel');
+                (document.activeElement === cancelButton ? confirmButton : cancelButton).focus();
             }
         });
 
