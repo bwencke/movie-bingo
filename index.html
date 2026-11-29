@@ -177,7 +177,7 @@
 
         <!-- Controls -->
         <div class="mt-8 flex flex-wrap justify-center gap-4 w-full">
-            <button onclick="initGame()" class="flex items-center gap-2 bg-holiday-green hover:bg-green-700 text-white font-bold py-3 px-6 rounded-full transition-transform hover:scale-105 shadow-lg">
+            <button onclick="openNewCardModal()" class="flex items-center gap-2 bg-holiday-green hover:bg-green-700 text-white font-bold py-3 px-6 rounded-full transition-transform hover:scale-105 shadow-lg">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
                     <path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd" />
                 </svg>
@@ -223,6 +223,16 @@
                 <button id="join-submit" type="submit" class="bg-holiday-red hover:bg-red-700 disabled:opacity-60 text-white font-bold py-2 px-6 rounded-full w-full mb-2">Join Party</button>
                 <button type="button" onclick="playSolo()" class="bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 px-6 rounded-full w-full">Play Solo</button>
             </form>
+        </div>
+
+        <!-- New Card Confirmation Modal -->
+        <div id="new-card-modal" class="fixed inset-0 bg-black bg-opacity-70 z-40 flex items-center justify-center hidden" onclick="if (event.target === this) closeNewCardModal()">
+            <div class="bg-gray-800 p-6 rounded-xl border-2 border-holiday-gold max-w-sm w-full mx-4 text-center" role="dialog" aria-modal="true" aria-labelledby="new-card-title">
+                <h3 id="new-card-title" class="text-3xl font-festive text-holiday-gold mb-2">New Card?</h3>
+                <p class="text-white mb-5">Your current card and all marked squares will be replaced.</p>
+                <button id="new-card-confirm" onclick="confirmNewCard()" class="bg-holiday-green hover:bg-green-700 text-white font-bold py-2 px-6 rounded-full w-full mb-2">Yes, New Card</button>
+                <button id="new-card-cancel" onclick="closeNewCardModal()" class="bg-gray-700 hover:bg-gray-600 text-white font-bold py-2 px-6 rounded-full w-full">Keep My Card</button>
+            </div>
         </div>
 
         <!-- Switch Room Modal (invite link to a different room) -->
@@ -612,6 +622,26 @@
                 showAlert('Invite your friends', `Share this link: ${link}`);
             }
         }
+
+        function openNewCardModal() {
+            document.getElementById('new-card-modal').classList.remove('hidden');
+            document.getElementById('new-card-cancel').focus();
+        }
+
+        function closeNewCardModal() {
+            document.getElementById('new-card-modal').classList.add('hidden');
+        }
+
+        function confirmNewCard() {
+            closeNewCardModal();
+            initGame();
+        }
+
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && !document.getElementById('new-card-modal').classList.contains('hidden')) {
+                closeNewCardModal();
+            }
+        });
 
         let pendingInviteRoomCode = null;
 
