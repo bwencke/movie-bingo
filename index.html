@@ -160,7 +160,7 @@
         <p id="leaderboard-hint" class="text-gray-400 text-xs -mt-2 mb-4 hidden">Tap a player to see their card 👀</p>
 
         <!-- Bingo Card Container (for sharing) -->
-        <div id="capture-area" class="w-full shadow-2xl relative">
+        <div id="capture-area" class="w-full max-w-xl shadow-2xl relative">
             
             <!-- Hidden banner for the image export -->
             <div id="export-header" class="hidden text-center mb-4 pb-2 border-b border-gray-600">
@@ -479,12 +479,12 @@
                 let classes = "bingo-cell aspect-square flex items-center justify-center text-center p-1 md:p-2 rounded border-2 select-none overflow-hidden ";
                 
                 if (cell.isFree) {
-                    classes += "bg-holiday-gold text-holiday-red border-holiday-gold font-bold font-festive text-sm sm:text-xl md:text-3xl lg:text-5xl xl:text-6xl relative ";
+                    classes += "bg-holiday-gold text-holiday-red border-holiday-gold font-bold font-festive text-xs sm:text-sm md:text-base leading-tight relative ";
                     // Keep the free space permanently 'marked' stylistically but different from others
                     cellDiv.innerHTML = `<span class="relative z-10">${cell.text.replace('\n', '<br>')}</span>
-                                         <div class="absolute inset-0 opacity-20 text-5xl lg:text-7xl xl:text-9xl flex items-center justify-center">⭐</div>`;
+                                         <div class="absolute inset-0 opacity-20 text-5xl md:text-6xl flex items-center justify-center">⭐</div>`;
                 } else {
-                    classes += "bg-gray-100 text-gray-800 border-gray-300 font-sans text-[10px] sm:text-xs md:text-base lg:text-xl xl:text-3xl leading-tight ";
+                    classes += "bg-gray-100 text-gray-800 border-gray-300 font-sans text-[10px] sm:text-xs md:text-sm leading-tight [overflow-wrap:anywhere] ";
                     classes += cell.marked ? "marked" : "hover:bg-gray-200";
                     cellDiv.innerText = cell.text;
                 }
