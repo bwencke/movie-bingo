@@ -966,7 +966,6 @@
 
         // ---------- All-time leaderboard ----------
 
-        const MIN_GAMES_FOR_AVERAGE = 3;
         const STATS_TOP_COUNT = 10;
         const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
         const STAT_TABS = {
@@ -981,9 +980,8 @@
                 tiebreak: ['avg_bingos', 'games_played']
             },
             avg_bingos: {
-                caption: `Most bingos per card (at least ${MIN_GAMES_FOR_AVERAGE} games)`,
+                caption: 'Most bingos per card',
                 value: row => `${row.avg_bingos.toFixed(2)} per card`,
-                minGames: MIN_GAMES_FOR_AVERAGE,
                 tiebreak: ['games_played', 'total_bingos']
             }
         };
@@ -1033,15 +1031,14 @@
             const status = document.getElementById('stats-status');
             list.innerHTML = '';
 
-            const rows = (statsRows || [])
-                .filter(row => row.games_played >= (tab.minGames || 1))
+            const rows = [...(statsRows || [])]
                 .sort((a, b) => [activeStat, ...tab.tiebreak].reduce((diff, key) => diff || b[key] - a[key], 0)
                     || a.player_name.localeCompare(b.player_name));
 
             const message = statsRows === null
                 ? (statsError ? "Couldn't load the leaderboard. Please try again." : 'Loading…')
                 : rows.length === 0
-                    ? (tab.minGames ? `No one has played ${tab.minGames} games yet.` : 'No games yet. Join a watch party and mark some squares!')
+                    ? 'No games yet. Join a watch party and mark some squares!'
                     : '';
             status.textContent = message;
             status.classList.toggle('hidden', !message);
