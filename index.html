@@ -401,7 +401,7 @@
         const BOARD_STORAGE_KEY = 'movieBingoBoard';
 
         let boardData = [];
-        let hasWon = false;
+        let confettiFrameId = null;
         // Identifies the current card in the all-time stats; a new card is a new game.
         let currentCardId = null;
 
@@ -435,7 +435,10 @@
 
         // Initialize game
         function initGame() {
-            hasWon = false;
+            if (confettiFrameId !== null) {
+                cancelAnimationFrame(confettiFrameId);
+                confettiFrameId = null;
+            }
             document.getElementById('bingo-banner').classList.add('hidden');
             
             // Select 24 random tropes
@@ -472,6 +475,7 @@
         function renderBoard() {
             const grid = document.getElementById('bingo-grid');
             grid.innerHTML = ''; // Clear existing
+            const winningCells = new Set(getWinningLines().flat());
 
             boardData.forEach((cell, index) => {
                 const cellDiv = document.createElement('div');
@@ -490,6 +494,10 @@
                     cellDiv.innerText = cell.text;
                 }
 
+                if (winningCells.has(index)) {
+                    classes += " winning-cell";
+                }
+
                 cellDiv.className = classes;
                 cellDiv.dataset.index = index;
                 
@@ -506,55 +514,41 @@
             }
         }
 
+        function getWinningLines(board = boardData) {
+            return WINNING_LINES.filter(line => line.every(index => board[index].marked));
+        }
+
         // Toggle cell state
         function toggleCell(index) {
             if (boardData[index].isFree) return; // Can't toggle free space
             
+            const previousWinningLines = new Set(getWinningLines());
             boardData[index].marked = !boardData[index].marked;
             renderBoard(); // Re-render to update classes
             
-            if (!hasWon) {
-                checkBingo();
+            const hasNewBingo = getWinningLines().some(line => !previousWinningLines.has(line));
+            if (hasNewBingo) {
+                handleWin();
             }
 
             const verb = boardData[index].marked ? 'marked' : 'unmarked';
             syncBoardState(`${verb} "${boardData[index].text}"`);
         }
 
-        // Check for Bingo (5 in a row, col, or diagonal)
-        function checkBingo() {
-            let winningLines = [];
-
-            WINNING_LINES.forEach(line => {
-                if (line.every(index => boardData[index].marked)) {
-                    winningLines.push(line);
-                }
-            });
-
-            if (winningLines.length > 0) {
-                hasWon = true;
-                handleWin(winningLines);
-            }
-        }
-
-        function handleWin(winningLines) {
-            const gridChildren = document.getElementById('bingo-grid').children;
-            
-            // Highlight winning cells
-            winningLines.forEach(line => {
-                line.forEach(index => {
-                    gridChildren[index].classList.add('winning-cell');
-                });
-            });
-
+        function handleWin() {
             // Show Banner
             const banner = document.getElementById('bingo-banner');
             banner.classList.remove('hidden');
             document.getElementById('bingo-banner-close').focus();
             
+            if (confettiFrameId !== null) {
+                cancelAnimationFrame(confettiFrameId);
+                confettiFrameId = null;
+            }
+
             // Fire Confetti
-            var duration = 3000;
-            var end = Date.now() + duration;
+            const duration = 3000;
+            const end = Date.now() + duration;
 
             (function frame() {
                 confetti({
@@ -573,7 +567,9 @@
                 });
 
                 if (Date.now() < end) {
-                    requestAnimationFrame(frame);
+                    confettiFrameId = requestAnimationFrame(frame);
+                } else {
+                    confettiFrameId = null;
                 }
             }());
         }
@@ -908,7 +904,7 @@
         }
 
         function saveBoard() {
-            localStorage.setItem(BOARD_STORAGE_KEY, JSON.stringify({ playerId: currentPlayerId, cardId: currentCardId, boardData, hasWon }));
+            localStorage.setItem(BOARD_STORAGE_KEY, JSON.stringify({ playerId: currentPlayerId, cardId: currentCardId, boardData }));
         }
 
         function restoreSavedBoard(playerId) {
@@ -918,7 +914,6 @@
                 // Boards saved before cards were tagged with their player have no playerId.
                 if (saved.playerId && saved.playerId !== playerId) return false;
                 boardData = saved.boardData;
-                hasWon = !!saved.hasWon;
                 currentCardId = saved.cardId || newCardId();
                 renderBoard();
                 return true;
